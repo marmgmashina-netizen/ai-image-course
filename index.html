@@ -1,0 +1,837 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Курс: Генерация и ретушь изображений нейросетями</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-start: #0a0a1a;
+      --bg-end: #020210;
+      --text-main: #eaf1ff;
+      --text-muted: #a7b4d7;
+      --neon-violet: #8b5cf6;
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f472b6;
+      --neon-magenta: #ec4899;
+      --glass-bg: rgba(16, 18, 40, 0.5);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --container: 1200px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      min-height: 100vh;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.18), transparent 36%),
+        radial-gradient(circle at 85% 22%, rgba(34, 211, 238, 0.18), transparent 34%),
+        radial-gradient(circle at 60% 80%, rgba(236, 72, 153, 0.16), transparent 38%),
+        linear-gradient(160deg, var(--bg-start), var(--bg-end));
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(168, 191, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(168, 191, 255, 0.06) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black 38%, transparent 100%);
+      opacity: 0.2;
+      z-index: -2;
+    }
+
+    .page-wrap {
+      width: min(var(--container), calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2.2rem 0 1.2rem;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      padding: 2.5rem 2rem;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.28), inset 0 0 35px rgba(34, 211, 238, 0.08);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -60px;
+      top: -80px;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.28), transparent 70%);
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+      margin-bottom: 0.8rem;
+    }
+
+    .hero p {
+      max-width: 760px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      font-size: 1.03rem;
+    }
+
+    section {
+      margin-bottom: 2rem;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 1rem;
+      text-shadow: 0 0 12px rgba(244, 114, 182, 0.32);
+    }
+
+    .card-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .course-card {
+      position: relative;
+      border-radius: 20px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background:
+        linear-gradient(var(--glass-bg), var(--glass-bg)) padding-box,
+        linear-gradient(130deg, rgba(139, 92, 246, 0.88), rgba(34, 211, 238, 0.8), rgba(236, 72, 153, 0.82)) border-box;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      padding: 1rem;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.28s ease, box-shadow 0.28s ease, filter 0.28s ease;
+    }
+
+    .course-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      box-shadow: 0 0 16px rgba(236, 72, 153, 0.55), 0 0 26px rgba(34, 211, 238, 0.45);
+      filter: saturate(1.12);
+    }
+
+    .course-card h3 {
+      font-size: 1.03rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      text-shadow: 0 0 11px rgba(34, 211, 238, 0.25);
+    }
+
+    .course-card p {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .badge {
+      margin-top: 0.9rem;
+      width: fit-content;
+      padding: 0.35rem 0.58rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #e6f6ff;
+      background: linear-gradient(120deg, rgba(139, 92, 246, 0.45), rgba(34, 211, 238, 0.34));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .card-action-btn {
+      margin-top: 0.9rem;
+      width: fit-content;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: linear-gradient(120deg, rgba(139, 92, 246, 0.45), rgba(34, 211, 238, 0.34));
+      color: #e6f6ff;
+      border-radius: 999px;
+      padding: 0.42rem 0.72rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(2, 2, 16, 0.85);
+      backdrop-filter: blur(7px);
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal {
+      width: min(800px, 90vw);
+      border-radius: 22px;
+      padding: 1.5rem;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)) padding-box,
+        linear-gradient(125deg, rgba(139, 92, 246, 0.9), rgba(34, 211, 238, 0.85), rgba(236, 72, 153, 0.9)) border-box;
+      border: 1px solid transparent;
+      box-shadow: 0 0 32px rgba(139, 92, 246, 0.5);
+      backdrop-filter: blur(20px);
+      animation: popIn 0.3s ease;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 0.7rem;
+      top: 0.7rem;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 1.35rem;
+      cursor: pointer;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .modal-close:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      transform: rotate(90deg);
+    }
+
+    .modal h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.8rem;
+      text-shadow: 0 0 14px rgba(139, 92, 246, 0.42);
+      padding-right: 1.5rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    .glow-btn {
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: linear-gradient(130deg, rgba(139, 92, 246, 0.52), rgba(34, 211, 238, 0.42));
+      color: #ecf7ff;
+      border-radius: 12px;
+      padding: 0.63rem 0.98rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+    }
+
+    .glow-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.45), 0 0 20px rgba(34, 211, 238, 0.35);
+    }
+
+    .lecture-iframe {
+      width: 100%;
+      height: min(70vh, 700px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      background: #0c1025;
+      margin-top: 1rem;
+    }
+
+    /* Стили для теста */
+    .test-question {
+      margin-bottom: 1.5rem;
+    }
+    .test-options {
+      margin: 1rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .test-option {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+    }
+    .test-option:hover {
+      background: rgba(139, 92, 246, 0.2);
+    }
+    .matching-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .matching-left {
+      width: 200px;
+      font-weight: 600;
+    }
+    .matching-right select {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid var(--neon-violet);
+      border-radius: 8px;
+      padding: 0.5rem;
+      color: white;
+      font-size: 0.9rem;
+      min-width: 200px;
+    }
+    .result-item {
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 8px;
+    }
+    .result-correct {
+      background: rgba(34, 211, 238, 0.15);
+      border-left: 3px solid #22d3ee;
+    }
+    .result-wrong {
+      background: rgba(244, 114, 182, 0.15);
+      border-left: 3px solid #f472b6;
+    }
+    .progress-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-violet), var(--neon-cyan));
+      transition: width 0.3s ease;
+    }
+    .test-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.5rem;
+    }
+
+    footer {
+      margin-top: 2.1rem;
+      text-align: center;
+      color: #9aa8ce;
+      padding: 1rem 0 1.6rem;
+      font-size: 0.88rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { transform: translateY(12px) scale(0.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 1140px) { .card-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 900px) { .hero { padding: 2rem 1.3rem; } .card-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .card-grid { grid-template-columns: 1fr; } .matching-left { width: 100%; } .matching-right select { width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="hero">
+      <h1>Генерация и ретушь изображений нейросетями</h1>
+      <p>Курс по современным AI-инструментам для создания, улучшения и художественной ретуши изображений.</p>
+    </header>
+
+    <main>
+      <section>
+        <h2 class="section-title">Лекции</h2>
+        <div class="card-grid" id="lecturesGrid"></div>
+      </section>
+
+      <section>
+        <h2 class="section-title">Практики</h2>
+        <div class="card-grid" id="practicesGrid"></div>
+      </section>
+
+      <section style="text-align: center; margin: 2rem 0;">
+        <button class="glow-btn" id="startTestBtn" style="padding: 0.8rem 2rem; font-size: 1.1rem;">📋 Пройти итоговое тестирование</button>
+      </section>
+    </main>
+
+    <footer id="footerYear"></footer>
+  </div>
+
+  <!-- Модалка для практик -->
+  <div class="modal-backdrop" id="practiceModal">
+    <div class="modal">
+      <button class="modal-close" id="closePracticeModal">&times;</button>
+      <h2 id="practiceModalTitle"></h2>
+      <div class="btn-row">
+        <a class="glow-btn" id="practiceModalLink" href="#" target="_blank">Открыть практику</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка для просмотра лекций -->
+  <div class="modal-backdrop" id="lectureModal">
+    <div class="modal" style="width: min(1100px, 90vw);">
+      <button class="modal-close" id="closeLectureModal">&times;</button>
+      <h2 id="lectureModalTitle">Просмотр лекции</h2>
+      <div class="btn-row" style="margin-bottom: 0.5rem;">
+        <a class="glow-btn" id="lectureExternalLink" href="#" target="_blank">Открыть в новой вкладке</a>
+        <a class="glow-btn" id="lecturePracticeLink" href="#" target="_blank">Перейти к практике</a>
+        <button class="glow-btn" id="prevLectureBtn">← Предыдущая</button>
+        <button class="glow-btn" id="nextLectureBtn">Следующая →</button>
+      </div>
+      <iframe id="lectureFrame" class="lecture-iframe" title="Лекция" src=""></iframe>
+    </div>
+  </div>
+
+  <!-- Модалка для пошагового теста -->
+  <div class="modal-backdrop" id="testModal">
+    <div class="modal" style="width: min(800px, 90vw);">
+      <button class="modal-close" id="closeTestModal">&times;</button>
+      <h2 id="testModalTitle">Итоговое тестирование</h2>
+      <div class="progress-bar"><div class="progress-fill" id="testProgressFill"></div></div>
+      <div id="testQuestionContainer"></div>
+      <div class="test-nav">
+        <button class="glow-btn" id="testPrevBtn" style="display: none;">← Назад</button>
+        <button class="glow-btn" id="testNextBtn">Далее →</button>
+      </div>
+      <div id="testResultContainer" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script>
+    // Данные курса
+    const courseData = {
+      lectures: [
+        { id: 1, title: "Лекция 1: Генерация изображений. Работа с промтами.", desc: "Цель: Понимание принципов генеративных нейросетей, обзор сервисов РФ и правила составления промтов.", lectureUrl: "Лекция 1.pdf" },
+        { id: 2, title: "Лекция 2: Работа со стилями, референсами и апскейл", desc: "Цель: Категории стилей, работа с референсами, методы увеличения разрешения.", lectureUrl: "Лекция 2.pdf" },
+        { id: 3, title: "Лекция 3: Базовые техники ретуши", desc: "Цель: Артефакты генерации и методы их устранения с помощью ИИ-инструментов.", lectureUrl: "Лекция 3.pdf" },
+        { id: 4, title: "Лекция 4: Анимация и оживление фотографий", desc: "Цель: Технологии анимации статичных изображений и инструменты для оживления фото.", lectureUrl: "Лекция 4.pdf" },
+        { id: 5, title: "Лекция 5: Редактирование изображений (Inpainting/Outpainting)", desc: "Цель: Замена объектов и расширение границ изображения.", lectureUrl: "Лекция 5.pdf" },
+        { id: 6, title: "Лекция 6: Нейросети для дизайна интерфейсов", desc: "Цель: Создание прототипов и UI-элементов с помощью нейросетей.", lectureUrl: "Лекция 6.pdf" },
+        { id: 7, title: "Лекция 7: Финальный проект — комикс (Часть 1)", desc: "Цель: Планирование комикса, концепция, персонажи, раскадровка.", lectureUrl: "Лекция 7.pdf" },
+        { id: 8, title: "Лекция 8: Финальный проект — комикс (Часть 2)", desc: "Цель: Массовая генерация панелей, постобработка и верстка.", lectureUrl: "Лекция 8.pdf" }
+      ],
+      practices: [
+        { id: 1, title: "Практика 1: Регистрация и первые генерации", fileUrl: "Практическая работа 1.pdf" },
+        { id: 2, title: "Практика 2: Стили, референсы и апскейл", fileUrl: "Практическая работа 2.pdf" },
+        { id: 3, title: "Практика 3: Ретушь сгенерированных изображений", fileUrl: "Практическая работа 3.pdf" },
+        { id: 4, title: "Практика 4: Анимация и оживление фотографий", fileUrl: "Практическая работа 4.pdf" },
+        { id: 5, title: "Практика 5: Редактирование изображений", fileUrl: "Практическая работа 5.pdf" },
+        { id: 6, title: "Практика 6: Нейросети для дизайна интерфейсов", fileUrl: "Практическая работа 6.pdf" },
+        { id: 7, title: "Практика 7: Планирование и подготовка комикса", fileUrl: "Практическая работа 7.pdf" },
+        { id: 8, title: "Практика 8: Генерация и сборка комикса", fileUrl: "Практическая работа 8.pdf" }
+      ]
+    };
+
+    // ========== ТЕСТ: 30 ВОПРОСОВ (ИСПРАВЛЕННЫЙ) ==========
+    // 10 single, 8 multi, 8 fill, 4 matching
+    const testQuestions = [
+      // SINGLE (10 вопросов)
+      { type: "single", text: "Как называется архитектура нейросетей, лежащая в основе большинства современных генераторов изображений (Midjourney, Stable Diffusion)?", options: ["Трансформеры", "Диффузионные модели", "Генеративно-состязательные сети (GAN)", "Рекуррентные сети"], correct: 1, correctText: "Диффузионные модели" },
+      { type: "single", text: "Какой сервис для генерации изображений разработан компанией Яндекс и доступен бесплатно на территории РФ?", options: ["GigaChat", "Kandinsky", "YandexART («Шедеврум»)", "Stable Diffusion"], correct: 2, correctText: "YandexART («Шедеврум»)" },
+      { type: "single", text: "Сколько обязательных компонентов рекомендуется использовать в «золотой формуле» промта?", options: ["Два (объект и стиль)", "Три (объект, стиль, детали)", "Четыре (объект, стиль, детали, окружение)", "Пять (объект, стиль, детали, окружение, настроение)"], correct: 2, correctText: "Четыре (объект, стиль, детали, окружение)" },
+      { type: "single", text: "Какой тип артефактов чаще всего возникает при генерации рук человека?", options: ["Текстурные шумы", "Неправильное количество пальцев", "Нарушение цветового баланса", "Пикселизация"], correct: 1, correctText: "Неправильное количество пальцев" },
+      { type: "single", text: "Какая технология отвечает за расширение границ изображения за пределы исходного кадра?", options: ["Inpainting", "Upscale", "Outpainting", "Rendering"], correct: 2, correctText: "Outpainting" },
+      { type: "single", text: "Какой модуль ControlNet используется для контроля позы человека?", options: ["Canny", "Depth", "OpenPose", "MLSD"], correct: 2, correctText: "OpenPose" },
+      { type: "single", text: "В каком сервисе реализована функция «Фильтрум» для редактирования изображений?", options: ["GigaChat", "YandexART («Шедеврум»)", "Фоторика", "Cleanup.pictures"], correct: 1, correctText: "YandexART («Шедеврум»)" },
+      { type: "single", text: "Что такое LoRA в контексте Stable Diffusion?", options: ["Формат изображения", "Метод дообучения модели", "Тип апскейлера", "Язык программирования"], correct: 1, correctText: "Метод дообучения модели" },
+      { type: "single", text: "Какой шрифт рекомендуется использовать для речевых облаков в комиксах?", options: ["Times New Roman", "Courier New", "Impact / Comic Sans MS", "Arial"], correct: 2, correctText: "Impact или Comic Sans MS" },
+      { type: "single", text: "Что такое RAG (Retrieval-Augmented Generation)?", options: ["Метод увеличения изображений", "Технология для работы с документами и LLM", "Тип нейросети для анимации", "Формат промтов"], correct: 1, correctText: "Технология для работы с документами и LLM" },
+      
+      // MULTI (8 вопросов)
+      { type: "multi", text: "Какие сервисы генерации изображений полностью доступны на территории РФ без использования VPN?", options: ["YandexART", "Midjourney", "GigaChat", "Kandinsky через GigaChat", "DALL-E 3"], correct: [0,2,3], correctText: "YandexART, GigaChat, Kandinsky (через GigaChat)" },
+      { type: "multi", text: "Какие операции относятся к функциям инпейнтинга (inpainting)?", options: ["Удаление объекта", "Замена цвета объекта", "Расширение границ фото", "Добавление нового объекта", "Повышение разрешения"], correct: [0,1,3], correctText: "Удаление объекта, замена цвета, добавление объекта" },
+      { type: "multi", text: "Какие типы ControlNet предназначены для контроля позы человека, сохранения контуров и глубины сцены?", options: ["OpenPose", "CLIP", "Canny", "VAE", "Depth"], correct: [0,2,4], correctText: "OpenPose (поза), Canny (контуры), Depth (глубина)" },
+      { type: "multi", text: "Какие требования к исходной фотографии повышают качество портретной анимации?", options: ["Равномерное освещение", "Яркий пёстрый фон", "Ракурс анфас", "Широкая улыбка", "Разрешение от 512 px"], correct: [0,2,4], correctText: "Равномерное освещение, анфас, разрешение от 512 px" },
+      { type: "multi", text: "Какие форматы файлов поддерживают прозрачность (альфа-канал)?", options: ["JPG", "PNG", "WEBP", "BMP", "GIF"], correct: [1,2,4], correctText: "PNG, WEBP, GIF" },
+      { type: "multi", text: "Какие нейросети понимают промты на русском языке (из перечисленных)?", options: ["YandexART", "GigaChat", "Midjourney", "Kandinsky (в GigaChat)", "DALL-E 2"], correct: [0,1,3], correctText: "YandexART, GigaChat, Kandinsky" },
+      { type: "multi", text: "Какие параметры влияют на качество анимации фотографий?", options: ["Реалистичность мимики", "Плавность движений", "Наличие водяного знака", "Сохранение идентичности лица", "Скорость загрузки страницы"], correct: [0,1,3], correctText: "Реалистичность мимики, плавность, сохранение идентичности" },
+      { type: "multi", text: "Какие действия помогают сохранить консистентность персонажа в комиксе?", options: ["Использование эталонного портрета", "Загрузка предыдущей панели как референса", "Смена стиля на каждой странице", "Добавление негативного промта", "Использование NanoBanana Pro"], correct: [0,1,4], correctText: "Эталонный портрет, предыдущая панель как референс, NanoBanana Pro" },
+
+      // FILL (8 вопросов)
+      { type: "fill", text: "Класс нейросетей, способных создавать новые изображения на основе обучающей выборки, называется ...", correct: ["генеративные", "генеративные нейросети"], correctText: "генеративные" },
+      { type: "fill", text: "В структуре промта после указания объекта, стиля и деталей следует указать ... или окружение.", correct: ["фон"], correctText: "фон" },
+      { type: "fill", text: "Технология удаления или замены объекта в выделенной области изображения с учётом контекста называется ... (английский термин).", correct: ["inpainting", "инпейнтинг"], correctText: "Inpainting" },
+      { type: "fill", text: "Процесс увеличения разрешения изображения с помощью нейросетей (дорисовка деталей) называется ...", correct: ["апскейл", "upscale"], correctText: "апскейл (upscale)" },
+      { type: "fill", text: "Файл небольшого размера (10-200 МБ), который дообучает модель новому понятию (лицу, стилю, объекту) без переучивания всей сети — это ...", correct: ["lora", "LoRA"], correctText: "LoRA" },
+      { type: "fill", text: "Мультимодальная нейросеть Сбера, доступная по адресу giga.chat и через Telegram, называется ...", correct: ["gigachat", "GigaChat"], correctText: "GigaChat" },
+      { type: "fill", text: "Анимированный персонаж, у которого движение губ синхронизировано с аудиодорожкой, называется ...", correct: ["говорящий аватар"], correctText: "говорящий аватар" },
+      { type: "fill", text: "Крупнейший онлайн-архив пользовательских моделей (checkpoint) и LoRA для Stable Diffusion — это сайт ...", correct: ["civitai", "Civitai"], correctText: "Civitai" },
+
+      // MATCHING (4 вопроса)
+      { type: "matching", text: "Сопоставьте нейросеть с её разработчиком.", 
+        left: ["YandexART («Шедеврум»)", "GigaChat (Kandinsky)", "Stable Diffusion", "Cleanup.pictures"], 
+        right: ["Stability AI", "Сбер", "Яндекс", "Специализированный сервис"],
+        correct: [2, 1, 0, 3], correctText: "Яндекс - YandexART, Сбер - GigaChat, Stability AI - Stable Diffusion, Специализированный сервис - Cleanup.pictures" },
+      { type: "matching", text: "Сопоставьте технологию с её описанием.",
+        left: ["Inpainting", "Outpainting", "Upscale", "LoRA"], 
+        right: ["Увеличение разрешения", "Дорисовка за пределами кадра", "Замена объекта внутри кадра", "Фиксация стиля или персонажа"],
+        correct: [2, 1, 0, 3], correctText: "Inpainting - замена объекта, Outpainting - дорисовка за пределами кадра, Upscale - увеличение разрешения, LoRA - фиксация стиля" },
+      { type: "matching", text: "Сопоставьте тип артефакта с его проявлением.",
+        left: ["Анатомический", "Текстурный", "Композиционный", "Цифровой шум"], 
+        right: ["Парящий в воздухе предмет", "Цветные пятна на небе", "Шесть пальцев на руке", "«Кашеобразные» участки"],
+        correct: [2, 3, 0, 1], correctText: "Анатомический - лишние пальцы, Текстурный - «каша» из деталей, Композиционный - парящий предмет, Шум - цветные пятна" },
+      { type: "matching", text: "Сопоставьте понятие из дизайна интерфейсов с его значением.",
+        left: ["UI-элементы", "Прототип", "Редизайн", "Адаптация"], 
+        right: ["Изменение стиля существующего интерфейса", "Кнопки, иконки, фоны", "Интерактивный макет приложения", "Настройка под разные устройства"],
+        correct: [1, 2, 0, 3], correctText: "UI-элементы - кнопки, иконки; Прототип - интерактивный макет; Редизайн - изменение стиля; Адаптация - настройка под разные устройства" }
+    ];
+
+    // === Логика карточек курса ===
+    const lecturesGrid = document.getElementById("lecturesGrid");
+    const practicesGrid = document.getElementById("practicesGrid");
+
+    courseData.lectures.forEach(lecture => {
+      const card = document.createElement("article");
+      card.className = "course-card";
+      card.innerHTML = `<div><h3>${lecture.title}</h3><p>${lecture.desc}</p></div><button class="card-action-btn">Читать лекцию</button>`;
+      card.querySelector(".card-action-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openLectureModal(lecture.id);
+      });
+      lecturesGrid.appendChild(card);
+    });
+
+    courseData.practices.forEach(practice => {
+      const card = document.createElement("article");
+      card.className = "course-card";
+      card.innerHTML = `<div><h3>${practice.title}</h3><p>Практическое задание по теме</p></div><span class="badge">Практика</span>`;
+      card.addEventListener("click", () => {
+        document.getElementById("practiceModalTitle").textContent = practice.title;
+        document.getElementById("practiceModalLink").href = practice.fileUrl;
+        document.getElementById("practiceModal").classList.add("open");
+        document.body.style.overflow = "hidden";
+      });
+      practicesGrid.appendChild(card);
+    });
+
+    // === Логика лекций ===
+    let currentLectureId = 1;
+    const lectureModal = document.getElementById("lectureModal");
+    const lectureFrame = document.getElementById("lectureFrame");
+    const lectureModalTitle = document.getElementById("lectureModalTitle");
+    const lectureExternalLink = document.getElementById("lectureExternalLink");
+    const lecturePracticeLink = document.getElementById("lecturePracticeLink");
+
+    function openLectureModal(id) {
+      currentLectureId = id;
+      const lecture = courseData.lectures.find(l => l.id === currentLectureId);
+      if (!lecture) return;
+      lectureModalTitle.textContent = lecture.title;
+      lectureFrame.src = lecture.lectureUrl;
+      lectureExternalLink.href = lecture.lectureUrl;
+      const practice = courseData.practices.find(p => p.id === currentLectureId);
+      lecturePracticeLink.href = practice ? practice.fileUrl : "#";
+      lecturePracticeLink.style.display = practice ? "inline-flex" : "none";
+      document.getElementById("prevLectureBtn").style.display = currentLectureId > 1 ? "inline-flex" : "none";
+      document.getElementById("nextLectureBtn").style.display = currentLectureId < courseData.lectures.length ? "inline-flex" : "none";
+      lectureModal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    document.getElementById("prevLectureBtn").addEventListener("click", () => { if (currentLectureId > 1) openLectureModal(currentLectureId - 1); });
+    document.getElementById("nextLectureBtn").addEventListener("click", () => { if (currentLectureId < courseData.lectures.length) openLectureModal(currentLectureId + 1); });
+
+    // === Пошаговый тест (30 вопросов) ===
+    let currentQIndex = 0;
+    let userAnswers = new Array(testQuestions.length).fill(null);
+    let testCompleted = false;
+
+    const testModalDiv = document.getElementById("testModal");
+    const testContainer = document.getElementById("testQuestionContainer");
+    const testPrev = document.getElementById("testPrevBtn");
+    const testNext = document.getElementById("testNextBtn");
+    const testProgress = document.getElementById("testProgressFill");
+    const testResultDiv = document.getElementById("testResultContainer");
+
+    function renderCurrentQuestion() {
+      if (testCompleted) return;
+      const q = testQuestions[currentQIndex];
+      let html = `<div class="test-question"><div style="font-weight:700;margin-bottom:0.5rem;">Вопрос ${currentQIndex+1} из ${testQuestions.length}</div>`;
+      html += `<div style="margin-bottom:1rem;">${q.text}</div>`;
+      
+      if (q.type === "single") {
+        html += `<div class="test-options" id="testOptions">`;
+        q.options.forEach((opt, idx) => {
+          const checked = (userAnswers[currentQIndex] === idx) ? 'checked' : '';
+          html += `<label class="test-option"><input type="radio" name="q_option" value="${idx}" ${checked}> ${opt}</label>`;
+        });
+        html += `</div>`;
+      } 
+      else if (q.type === "multi") {
+        html += `<div class="test-options" id="testOptions">`;
+        q.options.forEach((opt, idx) => {
+          const checked = (userAnswers[currentQIndex] && userAnswers[currentQIndex].includes(idx)) ? 'checked' : '';
+          html += `<label class="test-option"><input type="checkbox" name="q_option" value="${idx}" ${checked}> ${opt}</label>`;
+        });
+        html += `</div>`;
+      }
+      else if (q.type === "fill") {
+        const val = userAnswers[currentQIndex] || "";
+        html += `<div><input type="text" id="fillInput" style="width:100%;padding:0.8rem;border-radius:12px;background:rgba(255,255,255,0.1);border:1px solid var(--neon-violet);color:white;" placeholder="Введите ответ..." value="${val}"></div>`;
+      }
+      else if (q.type === "matching") {
+        const savedPairs = userAnswers[currentQIndex] || {};
+        html += `<div id="matchingContainer">`;
+        q.left.forEach((leftItem, idx) => {
+          const selected = savedPairs[idx] !== undefined ? savedPairs[idx] : "";
+          html += `<div class="matching-row">
+            <div class="matching-left">${leftItem}</div>
+            <div class="matching-right">
+              <select data-match-idx="${idx}">
+                <option value="">-- Выберите соответствие --</option>
+                ${q.right.map((rightItem, ridx) => `<option value="${ridx}" ${selected == ridx ? 'selected' : ''}>${rightItem}</option>`).join('')}
+              </select>
+            </div>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+      html += `</div>`;
+      testContainer.innerHTML = html;
+      
+      // Обработчики для matching
+      if (q.type === "matching") {
+        document.querySelectorAll('#matchingContainer select').forEach(select => {
+          select.addEventListener('change', (e) => {
+            const idx = parseInt(e.target.dataset.matchIdx);
+            const val = e.target.value ? parseInt(e.target.value) : null;
+            if (!userAnswers[currentQIndex]) userAnswers[currentQIndex] = {};
+            if (val !== null) userAnswers[currentQIndex][idx] = val;
+            else delete userAnswers[currentQIndex][idx];
+            updateProgress();
+          });
+        });
+      } else {
+        // Обработчики для radio/checkbox/input
+        if (q.type === "single") {
+          document.querySelectorAll('input[name="q_option"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+              userAnswers[currentQIndex] = parseInt(e.target.value);
+              updateProgress();
+            });
+          });
+        } else if (q.type === "multi") {
+          document.querySelectorAll('input[name="q_option"]').forEach(cb => {
+            cb.addEventListener('change', () => {
+              const selected = Array.from(document.querySelectorAll('input[name="q_option"]:checked')).map(c => parseInt(c.value));
+              userAnswers[currentQIndex] = selected;
+              updateProgress();
+            });
+          });
+        } else if (q.type === "fill") {
+          const input = document.getElementById("fillInput");
+          input.addEventListener('input', (e) => {
+            userAnswers[currentQIndex] = e.target.value.trim().toLowerCase();
+            updateProgress();
+          });
+        }
+      }
+      updateProgress();
+    }
+
+    function updateProgress() {
+      let answered = 0;
+      for (let i = 0; i < testQuestions.length; i++) {
+        const ans = userAnswers[i];
+        if (ans !== null && ans !== "" && (!Array.isArray(ans) || ans.length > 0) && (typeof ans !== 'object' || Object.keys(ans).length > 0)) answered++;
+      }
+      testProgress.style.width = `${(answered / testQuestions.length) * 100}%`;
+    }
+
+    function saveCurrentInputs() {
+      const q = testQuestions[currentQIndex];
+      if (!q) return;
+      if (q.type === "single") {
+        const selected = document.querySelector('input[name="q_option"]:checked');
+        if (selected) userAnswers[currentQIndex] = parseInt(selected.value);
+      } else if (q.type === "multi") {
+        const selected = Array.from(document.querySelectorAll('input[name="q_option"]:checked')).map(c => parseInt(c.value));
+        userAnswers[currentQIndex] = selected;
+      } else if (q.type === "fill") {
+        const input = document.getElementById("fillInput");
+        if (input) userAnswers[currentQIndex] = input.value.trim().toLowerCase();
+      } else if (q.type === "matching") {
+        // уже сохранено через change
+      }
+    }
+
+    function calculateFinalResults() {
+      let correctCount = 0;
+      const results = [];
+      for (let i = 0; i < testQuestions.length; i++) {
+        const q = testQuestions[i];
+        let isCorrect = false;
+        let userAnswerStr = "";
+        
+        if (q.type === "single") {
+          const userAns = userAnswers[i];
+          isCorrect = (userAns !== null && userAns === q.correct);
+          userAnswerStr = isCorrect ? q.options[q.correct] : (userAns !== null ? q.options[userAns] : "Не отвечено");
+        } 
+        else if (q.type === "multi") {
+          const userAns = userAnswers[i] || [];
+          isCorrect = userAns.length === q.correct.length && q.correct.every(v => userAns.includes(v));
+          userAnswerStr = isCorrect ? q.correctText : (userAns.length ? userAns.map(v => q.options[v]).join(", ") : "Не отвечено");
+        }
+        else if (q.type === "fill") {
+          const userAns = userAnswers[i] || "";
+          isCorrect = q.correct.some(c => c.toLowerCase() === userAns.toLowerCase());
+          userAnswerStr = isCorrect ? userAns : (userAns || "Не отвечено");
+        }
+        else if (q.type === "matching") {
+          const userPairs = userAnswers[i] || {};
+          let allCorrect = true;
+          const pairResults = [];
+          for (let j = 0; j < q.left.length; j++) {
+            const userMatch = userPairs[j];
+            const isMatchCorrect = (userMatch !== undefined && userMatch === q.correct[j]);
+            if (!isMatchCorrect) allCorrect = false;
+            pairResults.push(`${q.left[j]} → ${userMatch !== undefined ? q.right[userMatch] : "не выбрано"} (правильно: ${q.right[q.correct[j]]})`);
+          }
+          isCorrect = allCorrect;
+          userAnswerStr = pairResults.join("; ");
+        }
+        
+        if (isCorrect) correctCount++;
+        results.push({
+          text: q.text,
+          userAnswer: userAnswerStr,
+          correctAnswer: q.correctText,
+          isCorrect: isCorrect
+        });
+      }
+      return { correctCount, results };
+    }
+
+    function showResults() {
+      testCompleted = true;
+      const { correctCount, results } = calculateFinalResults();
+      const total = testQuestions.length;
+      const percentage = Math.round((correctCount / total) * 100);
+      let gradeText = percentage >= 85 ? 'Отлично! 🎉' : (percentage >= 70 ? 'Хорошо! 👍' : (percentage >= 50 ? 'Удовлетворительно. 📖' : 'Рекомендуем повторить материал. 📚'));
+      
+      let resultHtml = `<div style="text-align:center;margin-bottom:1rem;"><h3>Результат: ${correctCount} из ${total} (${percentage}%)</h3><p>${gradeText}</p></div>`;
+      resultHtml += `<div style="max-height:400px;overflow-y:auto;">`;
+      results.forEach((res, idx) => {
+        resultHtml += `<div class="result-item ${res.isCorrect ? 'result-correct' : 'result-wrong'}">
+          <div><strong>${idx+1}. ${res.text}</strong></div>
+          <div>📝 Ваш ответ: ${res.userAnswer}</div>
+          <div>✓ Правильный ответ: ${res.correctAnswer}</div>
+        </div>`;
+      });
+      resultHtml += `</div><div style="text-align:center;margin-top:1rem;"><button class="glow-btn" id="restartTestBtn">Пройти заново</button></div>`;
+      
+      testContainer.style.display = "none";
+      testPrev.style.display = "none";
+      testNext.style.display = "none";
+      testResultDiv.style.display = "block";
+      testResultDiv.innerHTML = resultHtml;
+      document.getElementById("restartTestBtn")?.addEventListener("click", () => startTest());
+    }
+
+    function startTest() {
+      currentQIndex = 0;
+      userAnswers = new Array(testQuestions.length).fill(null);
+      testCompleted = false;
+      testContainer.style.display = "block";
+      testResultDiv.style.display = "none";
+      testPrev.style.display = "none";
+      testNext.style.display = "inline-flex";
+      renderCurrentQuestion();
+    }
+
+    testNext.addEventListener("click", () => {
+      if (testCompleted) return;
+      saveCurrentInputs();
+      if (currentQIndex === testQuestions.length - 1) {
+        showResults();
+      } else {
+        currentQIndex++;
+        renderCurrentQuestion();
+        testPrev.style.display = currentQIndex > 0 ? "inline-flex" : "none";
+      }
+    });
+    testPrev.addEventListener("click", () => {
+      if (testCompleted) return;
+      saveCurrentInputs();
+      if (currentQIndex > 0) {
+        currentQIndex--;
+        renderCurrentQuestion();
+        testPrev.style.display = currentQIndex > 0 ? "inline-flex" : "none";
+      }
+    });
+
+    // Закрытие модалок
+    const closeModals = () => {
+      document.getElementById("practiceModal").classList.remove("open");
+      lectureModal.classList.remove("open");
+      lectureFrame.src = "";
+      testModalDiv.classList.remove("open");
+      document.body.style.overflow = "";
+    };
+    document.getElementById("closePracticeModal").addEventListener("click", closeModals);
+    document.getElementById("closeLectureModal").addEventListener("click", closeModals);
+    document.getElementById("closeTestModal").addEventListener("click", closeModals);
+    [document.getElementById("practiceModal"), lectureModal, testModalDiv].forEach(modal => {
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeModals(); });
+    });
+    document.getElementById("startTestBtn").addEventListener("click", () => {
+      startTest();
+      testModalDiv.classList.add("open");
+      document.body.style.overflow = "hidden";
+    });
+    document.getElementById("footerYear").textContent = `© ${new Date().getFullYear()} AI Imaging Course`;
+  </script>
+</body>
+</html>
